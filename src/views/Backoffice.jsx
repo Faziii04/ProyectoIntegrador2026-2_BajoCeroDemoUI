@@ -7,7 +7,7 @@ import EmpleadosView from './EmpleadosView'
 import HistorialView from './HistorialView'
 import InicioView from './InicioView'
 import RolesView from './RolesView'
-import ApiWorkspace from './ApiWorkspace'
+import OperacionesView from './OperacionesView'
 
 const PESTANAS = [
   {
@@ -118,14 +118,6 @@ const PESTANAS = [
       'Clientes frecuentes y consumo',
     ],
   },
-  {
-    id: 'api',
-    titulo: 'API completa',
-    icono: 'ventas',
-    grupo: 'Administración',
-    apiGrupo: 'All operations',
-    descripcion: 'Explora todos los endpoints disponibles según el acceso de tu cuenta.',
-  },
 ]
 
 const GRUPOS = ['General', 'Operación', 'Administración']
@@ -218,7 +210,7 @@ export default function Backoffice({ sesion, onSalir }) {
           {activa === 'historial' && <HistorialView key={refresco} sesion={sesion} />}
           {activa === 'empleados' && <EmpleadosView key={refresco} sesion={sesion} />}
           {activa === 'roles' && <RolesView key={refresco} sesion={sesion} />}
-          {actual?.apiGrupo && <ApiWorkspace key={`${activa}-${refresco}`} sesion={sesion} grupoInicial={actual.apiGrupo} />}
+          {actual?.apiGrupo && <OperacionesView key={`${activa}-${refresco}`} sesion={sesion} grupo={actual.apiGrupo} />}
         </main>
       </div>
     </div>

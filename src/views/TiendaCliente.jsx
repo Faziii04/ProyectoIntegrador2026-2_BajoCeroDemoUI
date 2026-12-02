@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import { Alerta, Boton, Cargando, Tarjeta } from '../ui'
+import { Alerta, Boton, Cargando, Tabla, Tarjeta } from '../ui'
 
 export default function TiendaCliente({ sesion }) {
   const [productos, setProductos] = useState([])
@@ -67,9 +67,15 @@ export default function TiendaCliente({ sesion }) {
           {modalidad === 'domicilio' && <label className="campo"><span className="campo__etiqueta">Saved address ID</span><input className="entrada" type="number" min="1" value={direccionId} onChange={(event) => setDireccionId(event.target.value)} placeholder="Address ID" /><span className="campo__ayuda">Use an active address ID already registered to your account.</span></label>}
           <div className="form-acciones"><Boton variante="secundario" onClick={cotizar} disabled={ocupado || lineas.length === 0}>Get quote</Boton><Boton variante="primario" onClick={crearPedido} disabled={ocupado || lineas.length === 0}>Create draft</Boton></div>
         </div>
-        {cotizacion && <pre className="api-workspace__response" style={{ marginTop: 14 }}>{JSON.stringify(cotizacion, null, 2)}</pre>}
+        {cotizacion && <div className="order-review">
+          <h3>Order summary</h3>
+          <Tabla columnas={['Producto', 'Formato', 'Cantidad', 'Unit price', 'Line total']}>
+            {(cotizacion.lineas ?? []).map((line) => <tr key={line.formatoId}><td>{line.producto}</td><td>{line.formato}</td><td>{line.cantidadPaquetes}</td><td>{line.precioUnitario}</td><td>{line.importe}</td></tr>)}
+          </Tabla>
+          <div className="order-review__totals"><span>Subtotal <b>{cotizacion.subtotal}</b></span><span>Discount <b>{cotizacion.descuento}</b></span><span>Shipping <b>{cotizacion.costoEnvio}</b></span><strong>Total <b>{cotizacion.total}</b></strong><span>Delivery <b>{cotizacion.modalidad === 'retiro' ? 'Store pickup' : 'Home delivery'}</b></span></div>
+        </div>}
         {pedido?.pedidoClienteId && <div className="fila" style={{ marginTop: 14 }}><span>Draft order #{pedido.pedidoClienteId}</span><Boton variante="exito" onClick={confirmarPedido} disabled={ocupado}>Confirm and reserve stock</Boton></div>}
-        {pedido && <pre className="api-workspace__response" style={{ marginTop: 14 }}>{JSON.stringify(pedido, null, 2)}</pre>}
+        {pedido && <div className="order-review"><div className="fila fila--entre"><h3>Order #{pedido.pedidoClienteId}</h3><span className="etiqueta etiqueta--info">{pedido.estado?.replaceAll('_', ' ')}</span></div><p className="texto-suave texto-pequeno">{pedido.lineas?.length ?? 0} product lines · Total {pedido.total}</p><p className="texto-suave texto-pequeno">{pedido.direccion ?? (pedido.modalidad === 'retiro' ? 'Store pickup' : 'Home delivery')}</p></div>}
       </Tarjeta>
     </div>
   )

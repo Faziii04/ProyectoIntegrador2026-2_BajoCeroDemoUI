@@ -1265,88 +1265,53 @@ button {
   gap: 6px;
 }
 
-.api-workspace__layout {
-  display: grid;
-  grid-template-columns: minmax(250px, 0.85fr) minmax(0, 1.5fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.api-workspace__groups,
-.api-workspace__endpoints {
+.dominio-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--borde);
 }
 
-.api-workspace__groups {
-  max-height: 240px;
-  overflow-y: auto;
-}
-
-.api-workspace__groups .boton {
-  justify-content: flex-start;
-}
-
-.api-workspace__endpoints {
-  max-height: 55vh;
-  overflow-y: auto;
-  padding-right: 3px;
-}
-
-.api-operation {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  padding: 8px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
-  color: var(--texto);
-  background: #fff;
+.dominio-tab {
+  white-space: nowrap;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
-  font-size: 12px;
 }
 
-.api-operation:hover,
-.api-operation--active {
-  border-color: var(--marca);
-  background: #f0f9ff;
+.dominio-tab:hover,
+.dominio-tab--active {
+  color: var(--marca-oscura);
+  border-bottom-color: var(--marca);
 }
 
-.api-method {
-  display: inline-flex;
-  min-width: 42px;
-  justify-content: center;
-  border-radius: 5px;
-  padding: 2px 5px;
-  font-size: 9px;
-  font-weight: 750;
-  color: #075985;
-  background: #e0f2fe;
+.domain-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.api-method--post { color: #166534; background: #dcfce7; }
-.api-method--put { color: #92400e; background: #fef3c7; }
-
-.api-workspace__body {
-  min-height: 220px;
-  font-size: 12px;
-}
-
-.api-workspace__response {
-  max-height: 55vh;
-  min-height: 100px;
-  overflow: auto;
+.domain-card {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
   padding: 12px;
-  margin: 0;
-  border-radius: 8px;
-  color: #dbeafe;
-  background: #0f172a;
-  font: 12px/1.55 'Cascadia Code', Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  background: #fff;
 }
+
+.domain-card__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.domain-card__details span { display: flex; flex-direction: column; font-size: 12px; overflow-wrap: anywhere; }
+.domain-card__details small { color: var(--texto-suave); text-transform: capitalize; }
 
 .shop-grid {
   display: grid;
@@ -1380,6 +1345,21 @@ button {
 }
 
 .shop-format__qty { width: 76px; }
+
+.order-review {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.order-review h3 { font-size: 15px; }
+.order-review__totals { display: grid; gap: 4px; max-width: 360px; margin-left: auto; width: 100%; }
+.order-review__totals span,
+.order-review__totals strong { display: flex; justify-content: space-between; gap: 20px; }
 
 @media (max-width: 900px) {
   .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1554,9 +1534,7 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .api-workspace__layout {
-    grid-template-columns: 1fr;
-  }
+  .domain-cards { grid-template-columns: 1fr; }
 
   .desplegable summary {
     grid-template-columns: 1fr auto;
