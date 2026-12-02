@@ -79,7 +79,38 @@ async function ejecutarPedido(metodo, ruta, { cuerpo, sesion } = {}) {
   return datos
 }
 
+async function ejecutarApi(metodo, ruta, { cuerpo, sesion } = {}) {
+  const cabeceras = {}
+  if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
+  if (sesion?.tipo === 'empleado') cabeceras['X-Empleado-Id'] = String(sesion.id)
+  if (sesion?.tipo === 'cliente') cabeceras['X-Cliente-Id'] = String(sesion.id)
+  let respuesta
+  try {
+    respuesta = await fetch(`${BASE}${ruta}`, {
+      method: metodo,
+      headers: cabeceras,
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    })
+  } catch {
+    throw new ErrorApi('No se pudo conectar con la API. Revisa la URL configurada.', 0, 'sin_conexion')
+  }
+  const tipo = respuesta.headers.get('content-type') ?? ''
+  if (!respuesta.ok) {
+    const texto = await respuesta.text()
+    let datos
+    try { datos = JSON.parse(texto) } catch { datos = { detail: texto } }
+    throw new ErrorApi(datos?.detail || datos?.title || `Error ${respuesta.status}`, respuesta.status, datos?.code, datos)
+  }
+  if (tipo.includes('spreadsheet') || tipo.includes('application/octet-stream')) {
+    return { archivo: await respuesta.blob(), nombre: respuesta.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/i)?.[1] ?? 'reporte.xlsx' }
+  }
+  const texto = await respuesta.text()
+  if (!texto) return null
+  try { return JSON.parse(texto) } catch { return texto }
+}
+
 export const api = {
+  ejecutar: (metodo, ruta, cuerpo, sesion) => ejecutarApi(metodo, ruta, { cuerpo, sesion }),
   salud: () => pedir('GET', '/api/salud'),
 
   login: (usuario, contrasena, tipo) =>

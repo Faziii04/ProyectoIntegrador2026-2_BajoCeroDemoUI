@@ -6,8 +6,8 @@ import ClientesView from './ClientesView'
 import EmpleadosView from './EmpleadosView'
 import HistorialView from './HistorialView'
 import InicioView from './InicioView'
-import ModuloPendienteView from './ModuloPendienteView'
 import RolesView from './RolesView'
+import ApiWorkspace from './ApiWorkspace'
 
 const PESTANAS = [
   {
@@ -57,8 +57,8 @@ const PESTANAS = [
     id: 'inventario',
     titulo: 'Inventario',
     icono: 'inventario',
-    grupo: 'Próximamente',
-    pendiente: true,
+    grupo: 'Operación',
+    apiGrupo: 'Inventory',
     descripcion: 'Insumos, lotes, stock por almacén y vencimientos.',
     items: [
       'Insumos, almacenes y stock por lote',
@@ -70,8 +70,8 @@ const PESTANAS = [
     id: 'produccion',
     titulo: 'Producción',
     icono: 'produccion',
-    grupo: 'Próximamente',
-    pendiente: true,
+    grupo: 'Operación',
+    apiGrupo: 'Purchases & production',
     descripcion: 'Órdenes de producción y consumo de insumos.',
     items: [
       'Órdenes de producción por producto',
@@ -83,8 +83,8 @@ const PESTANAS = [
     id: 'ventas',
     titulo: 'Ventas',
     icono: 'ventas',
-    grupo: 'Próximamente',
-    pendiente: true,
+    grupo: 'Operación',
+    apiGrupo: 'Sales & customers',
     descripcion: 'Ventas de mostrador, facturación y pagos.',
     items: [
       'Venta rápida y carrito',
@@ -96,8 +96,8 @@ const PESTANAS = [
     id: 'reparto',
     titulo: 'Reparto',
     icono: 'reparto',
-    grupo: 'Próximamente',
-    pendiente: true,
+    grupo: 'Operación',
+    apiGrupo: 'Web orders & delivery',
     descripcion: 'Recorridos, entregas y zonas de cobertura.',
     items: [
       'Recorridos y asignación de vehículos',
@@ -109,8 +109,8 @@ const PESTANAS = [
     id: 'reportes',
     titulo: 'Reportes',
     icono: 'reportes',
-    grupo: 'Próximamente',
-    pendiente: true,
+    grupo: 'Administración',
+    apiGrupo: 'Reports & system',
     descripcion: 'Indicadores de ventas, stock y clientes.',
     items: [
       'Ventas por período y producto',
@@ -118,17 +118,23 @@ const PESTANAS = [
       'Clientes frecuentes y consumo',
     ],
   },
+  {
+    id: 'api',
+    titulo: 'API completa',
+    icono: 'ventas',
+    grupo: 'Administración',
+    apiGrupo: 'All operations',
+    descripcion: 'Explora todos los endpoints disponibles según el acceso de tu cuenta.',
+  },
 ]
 
-const GRUPOS = ['General', 'Operación', 'Administración', 'Próximamente']
+const GRUPOS = ['General', 'Operación', 'Administración']
 
 export default function Backoffice({ sesion, onSalir }) {
   const [activa, setActiva] = useState('inicio')
   const [refresco, setRefresco] = useState(0)
 
-  const visibles = PESTANAS.filter(
-    (pestana) => pestana.pendiente || !pestana.permiso || puede(sesion, pestana.permiso),
-  )
+  const visibles = PESTANAS.filter((pestana) => !pestana.permiso || puede(sesion, pestana.permiso))
 
   const actual = PESTANAS.find((pestana) => pestana.id === activa) ?? PESTANAS[0]
 
@@ -161,15 +167,12 @@ export default function Backoffice({ sesion, onSalir }) {
                     <button
                       key={pestana.id}
                       type="button"
-                      className={`nav__item ${activa === pestana.id ? 'nav__item--activo' : ''} ${
-                        pestana.pendiente ? 'nav__item--pendiente' : ''
-                      }`}
+                      className={`nav__item ${activa === pestana.id ? 'nav__item--activo' : ''}`}
                       onClick={() => navegar(pestana.id)}
                     >
                       <Icono nombre={pestana.icono} tamano={17} />
                       <span className="nav__texto">{pestana.titulo}</span>
                       {pestana.rf && <span className="nav__rf">{pestana.rf}</span>}
-                      {pestana.pendiente && <span className="nav__punto" title="Próximamente" />}
                     </button>
                   ))}
                 </nav>
@@ -215,15 +218,7 @@ export default function Backoffice({ sesion, onSalir }) {
           {activa === 'historial' && <HistorialView key={refresco} sesion={sesion} />}
           {activa === 'empleados' && <EmpleadosView key={refresco} sesion={sesion} />}
           {activa === 'roles' && <RolesView key={refresco} sesion={sesion} />}
-          {actual?.pendiente && (
-            <ModuloPendienteView
-              key={activa}
-              titulo={actual.titulo}
-              icono={actual.icono}
-              descripcion={actual.descripcion}
-              items={actual.items}
-            />
-          )}
+          {actual?.apiGrupo && <ApiWorkspace key={`${activa}-${refresco}`} sesion={sesion} grupoInicial={actual.apiGrupo} />}
         </main>
       </div>
     </div>

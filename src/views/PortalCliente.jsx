@@ -3,6 +3,7 @@ import { api } from '../api'
 import { fecha } from '../formato'
 import { Alerta, Boton, Cargando, Dato, Estado, Icono, Tarjeta } from '../ui'
 import HistorialCliente from './HistorialCliente'
+import TiendaCliente from './TiendaCliente'
 
 export default function PortalCliente({ sesion, onSalir }) {
   const [tab, setTab] = useState('historial')
@@ -30,6 +31,7 @@ export default function PortalCliente({ sesion, onSalir }) {
       </header>
 
       <nav className="portal__nav">
+        <button type="button" className={`portal__tab ${tab === 'tienda' ? 'portal__tab--activa' : ''}`} onClick={() => setTab('tienda')}>Shop</button>
         <button
           type="button"
           className={`portal__tab ${tab === 'historial' ? 'portal__tab--activa' : ''}`}
@@ -47,7 +49,7 @@ export default function PortalCliente({ sesion, onSalir }) {
       </nav>
 
       <div className="portal__cuerpo">
-        {tab === 'historial' ? (
+        {tab === 'tienda' ? <TiendaCliente sesion={sesion} /> : tab === 'historial' ? (
           <div className="pila">
             <div className="pagina">
               <div>

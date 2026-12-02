@@ -37,6 +37,10 @@ const ACCESOS = [
     permiso: 'roles.leer',
     rf: 'RF02',
   },
+  { id: 'inventario', titulo: 'Inventario y producción', detalle: 'Compras, recetas, lotes y movimientos.', icono: 'inventario', permiso: 'inventario.leer', rf: 'RF08–RF27' },
+  { id: 'ventas', titulo: 'Ventas y pagos', detalle: 'Ventas, cobros, promociones y activos retornables.', icono: 'ventas', permiso: 'ventas.leer', rf: 'RF31–RF44' },
+  { id: 'reparto', titulo: 'Pedidos y reparto', detalle: 'Tienda web, reservas, flota y seguimiento.', icono: 'reparto', permiso: 'pedidos.gestionar', rf: 'RF45–RF76' },
+  { id: 'reportes', titulo: 'Reportes e indicadores', detalle: 'Reportes operativos, alertas y exportación.', icono: 'reportes', permiso: 'reportes.leer', rf: 'RF77–RF90' },
 ]
 
 export default function InicioView({ sesion, onNavegar }) {
@@ -51,8 +55,9 @@ export default function InicioView({ sesion, onNavegar }) {
       api.empleados({ pagina: 1, tamano: 5 }, sesion),
       api.roles(sesion),
       api.permisos(sesion),
+      api.ejecutar('GET', '/api/panel', undefined, sesion),
       api.salud(),
-    ]).then(([clientes, empleados, roles, permisos, saludApi]) => {
+    ]).then(([clientes, empleados, roles, permisos, panel, saludApi]) => {
       if (!vivo) return
 
       setEstado({
@@ -61,6 +66,7 @@ export default function InicioView({ sesion, onNavegar }) {
         empleados: empleados.status === 'fulfilled' ? empleados.value : null,
         roles: roles.status === 'fulfilled' ? roles.value : null,
         permisos: permisos.status === 'fulfilled' ? permisos.value : null,
+        panel: panel.status === 'fulfilled' ? panel.value : null,
       })
       setSalud(
         saludApi.status === 'fulfilled'
@@ -115,6 +121,13 @@ export default function InicioView({ sesion, onNavegar }) {
           detalle="en el catálogo"
         />
       </div>
+
+      {estado.panel && <div className="rejilla rejilla--4">
+        <Stat etiqueta="Ventas hoy" valor={estado.panel.ventasConfirmadas ?? 0} detalle={`importe ${estado.panel.importeVentas ?? 0}`} />
+        <Stat etiqueta="Pedidos pendientes" valor={estado.panel.pedidosPendientes ?? 0} detalle={`${estado.panel.entregasEnCurso ?? 0} entregas en curso`} />
+        <Stat etiqueta="Cuentas por cobrar" valor={estado.panel.cuentasPorCobrar ?? 0} detalle={`${estado.panel.reembolsosPendientes ?? 0} reembolsos pendientes`} />
+        <Stat etiqueta="Alertas activas" valor={estado.panel.alertasActivas ?? 0} detalle="requieren seguimiento" />
+      </div>}
 
       <div className="rejilla rejilla--2">
         <Tarjeta titulo="Accesos rápidos" descripcion="Las tareas que más va a usar el personal.">

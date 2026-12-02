@@ -50,8 +50,7 @@ export default function LoginView({ onIngresar, onIrRegistro }) {
 
           <h1 className="acceso__titulo">Un solo lugar para atender a tus clientes.</h1>
           <p className="acceso__bajada">
-            Demo del backoffice con las pestañas que usará el personal: clientes, empleados,
-            roles y permisos, e historial de compras.
+            Portal de clientes y consola del personal conectados al API de BajoCero, desde el catálogo web hasta el control operativo.
           </p>
 
           <ul className="acceso__lista">
@@ -61,19 +60,19 @@ export default function LoginView({ onIngresar, onIrRegistro }) {
             </li>
             <li>
               <Icono nombre="check" tamano={15} />
-              Registro de clientes particulares y empresas (RF28)
+              Clientes, empleados, roles y control de acceso (RF01–RF05, RF28)
             </li>
             <li>
               <Icono nombre="check" tamano={15} />
-              Roles con fechas de vigencia e historial (RF02)
+              Compras, producción, ventas, pagos e inventario (RF06–RF44)
             </li>
             <li>
               <Icono nombre="check" tamano={15} />
-              Desactivación inmediata de cuentas (RF03)
+              Catálogo web, pedidos, reservas y devoluciones (RF45–RF56)
             </li>
             <li>
               <Icono nombre="check" tamano={15} />
-              Historial de compras y pedidos (RF30)
+              Logística, reparto, alertas, notificaciones y reportes (RF57–RF96)
             </li>
           </ul>
         </div>
