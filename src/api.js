@@ -34,12 +34,21 @@ function pedir(metodo, ruta, opciones = {}) {
   return promesa
 }
 
-async function ejecutarPedido(metodo, ruta, { cuerpo, sesion } = {}) {
+function cabecerasPara(sesion, cuerpo) {
   const cabeceras = {}
-
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
-  if (sesion?.tipo === 'empleado') cabeceras['X-Empleado-Id'] = String(sesion.id)
-  if (sesion?.tipo === 'cliente') cabeceras['X-Cliente-Id'] = String(sesion.id)
+  if (sesion?.token) {
+    cabeceras.Authorization = `Bearer ${sesion.token}`
+  } else if (sesion?.tipo === 'empleado') {
+    cabeceras['X-Empleado-Id'] = String(sesion.id)
+  } else if (sesion?.tipo === 'cliente') {
+    cabeceras['X-Cliente-Id'] = String(sesion.id)
+  }
+  return cabeceras
+}
+
+async function ejecutarPedido(metodo, ruta, { cuerpo, sesion } = {}) {
+  const cabeceras = cabecerasPara(sesion, cuerpo)
 
   let respuesta
   try {
@@ -80,10 +89,7 @@ async function ejecutarPedido(metodo, ruta, { cuerpo, sesion } = {}) {
 }
 
 async function ejecutarApi(metodo, ruta, { cuerpo, sesion } = {}) {
-  const cabeceras = {}
-  if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
-  if (sesion?.tipo === 'empleado') cabeceras['X-Empleado-Id'] = String(sesion.id)
-  if (sesion?.tipo === 'cliente') cabeceras['X-Cliente-Id'] = String(sesion.id)
+  const cabeceras = cabecerasPara(sesion, cuerpo)
   let respuesta
   try {
     respuesta = await fetch(`${BASE}${ruta}`, {

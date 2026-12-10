@@ -26,6 +26,8 @@ export function crearSesionDesdeLogin(datos) {
     usuario: datos.usuario,
     nombre: datos.nombre,
     estado: datos.estado,
+    token: datos.token ?? null,
+    expiraEn: datos.expiraEn ?? null,
     roles: datos.roles ?? [],
     permisos: datos.permisos ?? [],
     perfil: esEmpleado ? datos.empleado : datos.cliente,

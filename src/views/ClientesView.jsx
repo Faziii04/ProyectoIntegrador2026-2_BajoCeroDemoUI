@@ -406,29 +406,59 @@ function NuevoClienteModal({ abierto, sesion, onCerrar, onCreado }) {
 }
 
 function DetalleCliente({ clienteId, sesion, onVolver }) {
-  const [estado, setEstado] = useState({ cargando: true, cliente: null, error: null })
+  const [estado, setEstado] = useState({ cargando: true, cliente: null, direcciones: [], error: null })
+  const [editando, setEditando] = useState(false)
+  const [formCli, setFormCli] = useState({})
+  const [dirForm, setDirForm] = useState({ alias: '', direccion: '', referencias: '', latitud: '-17.39', longitud: '-66.15', contactoRecepcion: '', telefonoRecepcion: '' })
+  const [aviso, setAviso] = useState('')
+  const [refresco, setRefresco] = useState(0)
 
   useEffect(() => {
     let vivo = true
-
-    api
-      .cliente(clienteId, sesion)
-      .then((cliente) => {
-        if (vivo) setEstado({ cargando: false, cliente, error: null })
+    Promise.all([
+      api.cliente(clienteId, sesion),
+      api.ejecutar('GET', `/api/clientes/${clienteId}/direcciones`, undefined, sesion).catch(() => []),
+    ])
+      .then(([cliente, direcciones]) => {
+        if (vivo) {
+          setEstado({ cargando: false, cliente, direcciones: Array.isArray(direcciones) ? direcciones : [], error: null })
+          setFormCli({
+            razonSocial: cliente.razonSocial ?? '', ci: cliente.ci ?? '', nit: cliente.nit ?? '',
+            telefono: cliente.telefono ?? '', correo: cliente.correo ?? '', preferidoCanal: cliente.preferidoCanal ?? 'correo', estado: cliente.estado ?? 'activo',
+          })
+        }
       })
-      .catch((fallo) => {
-        if (vivo) setEstado({ cargando: false, cliente: null, error: fallo.message })
-      })
-
-    return () => {
-      vivo = false
-    }
-  }, [clienteId, sesion])
+      .catch((fallo) => { if (vivo) setEstado({ cargando: false, cliente: null, direcciones: [], error: fallo.message }) })
+    return () => { vivo = false }
+  }, [clienteId, sesion, refresco])
 
   if (estado.cargando) return <Cargando texto="Cargando cliente…" />
   if (estado.error) return <Alerta tono="error">{estado.error}</Alerta>
 
   const cliente = estado.cliente
+
+  async function guardarCliente(e) {
+    e.preventDefault(); setAviso('')
+    try {
+      await api.ejecutar('PUT', `/api/clientes/${clienteId}`, {
+        razonSocial: formCli.razonSocial, ci: formCli.ci || null, nit: formCli.nit || null,
+        telefono: formCli.telefono || null, correo: formCli.correo || null,
+        preferidoCanal: formCli.preferidoCanal, estado: formCli.estado,
+      }, sesion)
+      setEditando(false); setAviso('Cliente actualizado.'); setRefresco((n) => n + 1)
+    } catch (err) { setAviso(err.message) }
+  }
+
+  async function agregarDireccion(e) {
+    e.preventDefault(); setAviso('')
+    try {
+      await api.ejecutar('POST', `/api/clientes/${clienteId}/direcciones`, {
+        ...dirForm, latitud: Number(dirForm.latitud), longitud: Number(dirForm.longitud),
+      }, sesion)
+      setDirForm({ alias: '', direccion: '', referencias: '', latitud: '-17.39', longitud: '-66.15', contactoRecepcion: '', telefonoRecepcion: '' })
+      setAviso('Dirección agregada.'); setRefresco((n) => n + 1)
+    } catch (err) { setAviso(err.message) }
+  }
 
   return (
     <div className="pila">
@@ -438,6 +468,8 @@ function DetalleCliente({ clienteId, sesion, onVolver }) {
           Volver al listado
         </Boton>
       </div>
+
+      {aviso && <Alerta tono="info">{aviso}</Alerta>}
 
       <div className="pagina">
         <div>
@@ -449,20 +481,58 @@ function DetalleCliente({ clienteId, sesion, onVolver }) {
         <div className="pagina__acciones">
           <Estado valor={cliente.estado} />
           <Etiqueta tono="info">{cliente.tipo}</Etiqueta>
+          {puede(sesion, 'clientes.actualizar') && (
+            <Boton variante="secundario" onClick={() => setEditando((v) => !v)}>{editando ? 'Cancelar' : 'Editar datos'}</Boton>
+          )}
         </div>
       </div>
 
       <Tarjeta titulo="Datos del cliente">
-        <div className="datos">
-          <Dato etiqueta="Identificación" valor={cliente.ci ?? cliente.nit} />
-          <Dato etiqueta="Usuario" valor={<span className="mono">{cliente.nombreUsuario ?? '—'}</span>} />
-          <Dato etiqueta="Estado de la cuenta" valor={<Estado valor={cliente.estadoCuenta} />} />
-          <Dato etiqueta="Correo" valor={cliente.correo} />
-          <Dato etiqueta="Teléfono" valor={cliente.telefono} />
-          <Dato etiqueta="Canal preferido" valor={cliente.preferidoCanal} />
-          <Dato etiqueta="Correo verificado" valor={cliente.verificadoCorreo ? 'Sí' : 'No'} />
-          <Dato etiqueta="Cliente desde" valor={fecha(cliente.fechaRegistro)} />
-        </div>
+        {editando ? (
+          <form className="form-grid form-grid--2" onSubmit={guardarCliente}>
+            <Campo etiqueta="Razón social" requerido><Entrada value={formCli.razonSocial} onChange={(e) => setFormCli({ ...formCli, razonSocial: e.target.value })} required /></Campo>
+            <Campo etiqueta="CI / NIT"><Entrada value={cliente.tipo === 'particular' ? formCli.ci : formCli.nit} onChange={(e) => setFormCli({ ...formCli, [cliente.tipo === 'particular' ? 'ci' : 'nit']: e.target.value })} /></Campo>
+            <Campo etiqueta="Teléfono"><Entrada value={formCli.telefono} onChange={(e) => setFormCli({ ...formCli, telefono: e.target.value })} /></Campo>
+            <Campo etiqueta="Correo"><Entrada value={formCli.correo} onChange={(e) => setFormCli({ ...formCli, correo: e.target.value })} /></Campo>
+            <Campo etiqueta="Canal preferido"><Seleccion value={formCli.preferidoCanal} onChange={(e) => setFormCli({ ...formCli, preferidoCanal: e.target.value })}><option value="correo">correo</option><option value="whatsapp">whatsapp</option><option value="telefono">telefono</option></Seleccion></Campo>
+            <Campo etiqueta="Estado"><Seleccion value={formCli.estado} onChange={(e) => setFormCli({ ...formCli, estado: e.target.value })}><option value="activo">activo</option><option value="inactivo">inactivo</option></Seleccion></Campo>
+            <div><Boton tipo="submit" variante="primario">Guardar cambios</Boton></div>
+          </form>
+        ) : (
+          <div className="datos">
+            <Dato etiqueta="Identificación" valor={cliente.ci ?? cliente.nit} />
+            <Dato etiqueta="Usuario" valor={<span className="mono">{cliente.nombreUsuario ?? '—'}</span>} />
+            <Dato etiqueta="Estado de la cuenta" valor={<Estado valor={cliente.estadoCuenta} />} />
+            <Dato etiqueta="Correo" valor={cliente.correo} />
+            <Dato etiqueta="Teléfono" valor={cliente.telefono} />
+            <Dato etiqueta="Canal preferido" valor={cliente.preferidoCanal} />
+            <Dato etiqueta="Correo verificado" valor={cliente.verificadoCorreo ? 'Sí' : 'No'} />
+            <Dato etiqueta="Cliente desde" valor={fecha(cliente.fechaRegistro)} />
+          </div>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo="Direcciones registradas" descripcion="Puntos de entrega del cliente.">
+        {estado.direcciones.length > 0 && (
+          <div style={{ marginBottom: 14 }}>
+            <Tabla columnas={['ID', 'Alias', 'Dirección', 'Contacto', 'Teléfono', 'Estado']}>
+              {estado.direcciones.map((d) => (
+                <tr key={d.direccionId}><td className="mono">#{d.direccionId}</td><td>{d.alias ?? '—'}</td><td>{d.direccion}</td><td>{d.contactoRecepcion}</td><td>{d.telefonoRecepcion}</td><td><Estado valor={d.estado} /></td></tr>
+              ))}
+            </Tabla>
+          </div>
+        )}
+        {puede(sesion, 'clientes.actualizar') && (
+          <form className="form-grid form-grid--3" onSubmit={agregarDireccion}>
+            <Campo etiqueta="Alias"><Entrada value={dirForm.alias} onChange={(e) => setDirForm({ ...dirForm, alias: e.target.value })} placeholder="Casa / Sucursal" /></Campo>
+            <Campo etiqueta="Dirección" requerido><Entrada value={dirForm.direccion} onChange={(e) => setDirForm({ ...dirForm, direccion: e.target.value })} required /></Campo>
+            <Campo etiqueta="Contacto recepción" requerido><Entrada value={dirForm.contactoRecepcion} onChange={(e) => setDirForm({ ...dirForm, contactoRecepcion: e.target.value })} required /></Campo>
+            <Campo etiqueta="Teléfono recepción" requerido><Entrada value={dirForm.telefonoRecepcion} onChange={(e) => setDirForm({ ...dirForm, telefonoRecepcion: e.target.value })} required /></Campo>
+            <Campo etiqueta="Latitud"><Entrada type="number" step="any" value={dirForm.latitud} onChange={(e) => setDirForm({ ...dirForm, latitud: e.target.value })} /></Campo>
+            <Campo etiqueta="Longitud"><Entrada type="number" step="any" value={dirForm.longitud} onChange={(e) => setDirForm({ ...dirForm, longitud: e.target.value })} /></Campo>
+            <div><Boton tipo="submit" variante="secundario">Agregar dirección</Boton></div>
+          </form>
+        )}
       </Tarjeta>
 
       {puede(sesion, 'clientes.historial.leer') ? (

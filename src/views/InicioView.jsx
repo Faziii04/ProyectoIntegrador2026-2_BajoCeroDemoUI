@@ -46,6 +46,9 @@ const ACCESOS = [
 export default function InicioView({ sesion, onNavegar }) {
   const [estado, setEstado] = useState({ cargando: true })
   const [salud, setSalud] = useState({ estado: 'cargando' })
+  const [busqueda, setBusqueda] = useState('')
+  const [resultados, setResultados] = useState(null)
+  const [buscando, setBuscando] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -83,6 +86,20 @@ export default function InicioView({ sesion, onNavegar }) {
   const accesos = ACCESOS.filter((acceso) => puede(sesion, acceso.permiso))
   const clientes = estado.clientes?.items ?? []
   const empleados = estado.empleados?.items ?? []
+
+  async function buscarGlobal(evento) {
+    evento.preventDefault()
+    if (busqueda.trim().length < 2) return
+    setBuscando(true)
+    try {
+      const data = await api.ejecutar('GET', `/api/busqueda?texto=${encodeURIComponent(busqueda.trim())}`, undefined, sesion)
+      setResultados(data)
+    } catch {
+      setResultados({ total: 0, resultados: [] })
+    } finally {
+      setBuscando(false)
+    }
+  }
 
   return (
     <div className="pila">
@@ -129,6 +146,24 @@ export default function InicioView({ sesion, onNavegar }) {
         <Stat etiqueta="Alertas activas" valor={estado.panel.alertasActivas ?? 0} detalle="requieren seguimiento" />
       </div>}
 
+      <Tarjeta titulo="Búsqueda rápida" descripcion="Busca clientes, productos, ventas y pedidos según tus permisos.">
+        <form className="fila fila--wrap" onSubmit={buscarGlobal}>
+          <input className="entrada" style={{ maxWidth: 340 }} placeholder="Escribe al menos 2 caracteres…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          <Boton tipo="submit" variante="secundario" cargando={buscando}><Icono nombre="buscar" tamano={15} />Buscar</Boton>
+        </form>
+        {resultados && (
+          <div style={{ marginTop: 12 }}>
+            {resultados.resultados?.length ? (
+              <Tabla columnas={['Tipo', 'ID', 'Título', 'Detalle']}>
+                {resultados.resultados.map((r, i) => (
+                  <tr key={`${r.tipo}-${r.id}-${i}`}><td><Etiqueta tono="info">{r.tipo}</Etiqueta></td><td className="mono">#{r.id}</td><td>{r.titulo}</td><td className="celda-suave">{r.detalle ?? '—'}</td></tr>
+                ))}
+              </Tabla>
+            ) : <p className="texto-pequeno texto-suave" style={{ marginTop: 8 }}>Sin coincidencias.</p>}
+          </div>
+        )}
+      </Tarjeta>
+
       <div className="rejilla rejilla--2">
         <Tarjeta titulo="Accesos rápidos" descripcion="Las tareas que más va a usar el personal.">
           <div className="pila pila--chica">
@@ -155,7 +190,7 @@ export default function InicioView({ sesion, onNavegar }) {
           </div>
         </Tarjeta>
 
-        <Tarjeta titulo="Tu sesión" descripcion="Sin tokens: la UI envía el id en un header.">
+        <Tarjeta titulo="Tu sesión" descripcion="Autenticación mediante token JWT (con respaldo por header).">
           <div className="pila pila--chica">
             <div className="dato">
               <span className="dato__etiqueta">Usuario</span>
@@ -174,8 +209,8 @@ export default function InicioView({ sesion, onNavegar }) {
               </span>
             </div>
             <div className="dato">
-              <span className="dato__etiqueta">Header enviado</span>
-              <span className="dato__valor mono">X-Empleado-Id: {sesion.id}</span>
+              <span className="dato__etiqueta">Autenticación</span>
+              <span className="dato__valor mono">{sesion.token ? `Bearer ${sesion.token.slice(0, 18)}…` : `X-Empleado-Id: ${sesion.id}`}</span>
             </div>
             <div className="dato">
               <span className="dato__etiqueta">Permisos</span>

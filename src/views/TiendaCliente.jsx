@@ -4,6 +4,7 @@ import { Alerta, Boton, Cargando, Tabla, Tarjeta } from '../ui'
 
 export default function TiendaCliente({ sesion }) {
   const [productos, setProductos] = useState([])
+  const [direcciones, setDirecciones] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [cantidades, setCantidades] = useState({})
@@ -11,13 +12,23 @@ export default function TiendaCliente({ sesion }) {
   const [direccionId, setDireccionId] = useState('')
   const [cotizacion, setCotizacion] = useState(null)
   const [pedido, setPedido] = useState(null)
+  const [seguimiento, setSeguimiento] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const lineas = useMemo(() => Object.entries(cantidades).filter(([, cantidad]) => Number(cantidad) > 0).map(([formatoId, cantidadPaquetes]) => ({ formatoId: Number(formatoId), cantidadPaquetes: Number(cantidadPaquetes) })), [cantidades])
 
   useEffect(() => {
     let vivo = true
-    api.ejecutar('GET', '/api/pedidos/catalogo?disponibles=true', undefined, sesion)
-      .then((data) => { if (vivo) setProductos(Array.isArray(data) ? data : data?.items ?? []) })
+    Promise.all([
+      api.ejecutar('GET', '/api/pedidos/catalogo?disponibles=true', undefined, sesion),
+      api.ejecutar('GET', `/api/clientes/${sesion.id}/direcciones`, undefined, sesion).catch(() => []),
+    ])
+      .then(([data, dirs]) => {
+        if (!vivo) return
+        setProductos(Array.isArray(data) ? data : data?.items ?? [])
+        const listaDirs = Array.isArray(dirs) ? dirs : []
+        setDirecciones(listaDirs)
+        if (listaDirs.length) setDireccionId(String(listaDirs[0].direccionId))
+      })
       .catch((e) => { if (vivo) setError(e.message) })
       .finally(() => { if (vivo) setCargando(false) })
     return () => { vivo = false }
@@ -47,6 +58,20 @@ export default function TiendaCliente({ sesion }) {
     catch (e) { setError(e.message) } finally { setOcupado(false) }
   }
 
+  async function verSeguimiento() {
+    if (!pedido?.pedidoClienteId) return
+    setOcupado(true); setError('')
+    try { setSeguimiento(await api.ejecutar('GET', `/api/pedidos/${pedido.pedidoClienteId}/seguimiento`, undefined, sesion)) }
+    catch (e) { setError(e.message) } finally { setOcupado(false) }
+  }
+
+  async function cancelarPedido() {
+    if (!pedido?.pedidoClienteId) return
+    setOcupado(true); setError('')
+    try { setPedido(await api.ejecutar('POST', `/api/pedidos/${pedido.pedidoClienteId}/cancelar`, { motivo: 'Cancelado por el cliente' }, sesion)) }
+    catch (e) { setError(e.message) } finally { setOcupado(false) }
+  }
+
   if (cargando) return <Cargando texto="Loading the web catalog…" />
   return (
     <div className="pila">
@@ -64,7 +89,18 @@ export default function TiendaCliente({ sesion }) {
       <Tarjeta titulo="Your order" descripcion={`${lineas.length} selected formats`}>
         <div className="form-grid form-grid--3">
           <label className="campo"><span className="campo__etiqueta">Delivery method</span><select className="entrada" value={modalidad} onChange={(event) => setModalidad(event.target.value)}><option value="retiro">Store pickup</option><option value="domicilio">Home delivery</option></select></label>
-          {modalidad === 'domicilio' && <label className="campo"><span className="campo__etiqueta">Saved address ID</span><input className="entrada" type="number" min="1" value={direccionId} onChange={(event) => setDireccionId(event.target.value)} placeholder="Address ID" /><span className="campo__ayuda">Use an active address ID already registered to your account.</span></label>}
+          {modalidad === 'domicilio' && (
+            <label className="campo">
+              <span className="campo__etiqueta">Saved address</span>
+              {direcciones.length > 0 ? (
+                <select className="entrada" value={direccionId} onChange={(event) => setDireccionId(event.target.value)}>
+                  {direcciones.map((d) => <option key={d.direccionId} value={d.direccionId}>#{d.direccionId} · {d.alias || d.direccion}</option>)}
+                </select>
+              ) : (
+                <input className="entrada" type="number" min="1" value={direccionId} onChange={(event) => setDireccionId(event.target.value)} placeholder="Address ID (add one in Mis datos)" />
+              )}
+            </label>
+          )}
           <div className="form-acciones"><Boton variante="secundario" onClick={cotizar} disabled={ocupado || lineas.length === 0}>Get quote</Boton><Boton variante="primario" onClick={crearPedido} disabled={ocupado || lineas.length === 0}>Create draft</Boton></div>
         </div>
         {cotizacion && <div className="order-review">
@@ -74,7 +110,15 @@ export default function TiendaCliente({ sesion }) {
           </Tabla>
           <div className="order-review__totals"><span>Subtotal <b>{cotizacion.subtotal}</b></span><span>Discount <b>{cotizacion.descuento}</b></span><span>Shipping <b>{cotizacion.costoEnvio}</b></span><strong>Total <b>{cotizacion.total}</b></strong><span>Delivery <b>{cotizacion.modalidad === 'retiro' ? 'Store pickup' : 'Home delivery'}</b></span></div>
         </div>}
-        {pedido?.pedidoClienteId && <div className="fila" style={{ marginTop: 14 }}><span>Draft order #{pedido.pedidoClienteId}</span><Boton variante="exito" onClick={confirmarPedido} disabled={ocupado}>Confirm and reserve stock</Boton></div>}
+        {pedido?.pedidoClienteId && (
+          <div className="fila fila--wrap" style={{ marginTop: 14 }}>
+            <span>Order #{pedido.pedidoClienteId}</span>
+            <Boton variante="exito" onClick={confirmarPedido} disabled={ocupado}>Confirm and reserve stock</Boton>
+            <Boton variante="secundario" onClick={verSeguimiento} disabled={ocupado}>Track order</Boton>
+            <Boton variante="peligro" onClick={cancelarPedido} disabled={ocupado}>Cancel order</Boton>
+          </div>
+        )}
+        {seguimiento && <pre className="mono texto-pequeno" style={{ marginTop: 10 }}>{JSON.stringify(seguimiento, null, 2)}</pre>}
         {pedido && <div className="order-review"><div className="fila fila--entre"><h3>Order #{pedido.pedidoClienteId}</h3><span className="etiqueta etiqueta--info">{pedido.estado?.replaceAll('_', ' ')}</span></div><p className="texto-suave texto-pequeno">{pedido.lineas?.length ?? 0} product lines · Total {pedido.total}</p><p className="texto-suave texto-pequeno">{pedido.direccion ?? (pedido.modalidad === 'retiro' ? 'Store pickup' : 'Home delivery')}</p></div>}
       </Tarjeta>
     </div>
